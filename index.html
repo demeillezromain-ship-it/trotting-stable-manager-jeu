@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Trotting Stable Manager 2026 — test</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#151210">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TSM 2026">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#151210;color:#f3e6c8;font:16px/1.4 system-ui,sans-serif}
+.box{min-height:100%;display:flex;align-items:center;justify-content:center;gap:28px;padding:20px;box-sizing:border-box;flex-wrap:wrap}
+img{width:120px;height:120px;border-radius:24px;box-shadow:0 8px 30px #000a}
+.f{max-width:360px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:22px;color:#e8cf96}p{margin:0;color:#b8b7ae;font-size:14px}
+input{font:700 20px system-ui;letter-spacing:2px;text-transform:uppercase;padding:12px;border-radius:10px;border:1px solid #d4b47a;background:#211b16;color:#fff;text-align:center}
+button{font:800 16px system-ui;padding:13px;border:0;border-radius:10px;background:linear-gradient(#e8cf96,#c9a45c);color:#1b140c}
+button:disabled{opacity:.5}.err{color:#ff8a7a;min-height:1.2em}
+.bar{height:6px;background:#2a231c;border-radius:3px;overflow:hidden;display:none}.bar i{display:block;height:100%;width:0;background:#d4b47a;transition:width .2s}
+</style></head><body>
+<div class="box"><img src="icon-512.png" alt="">
+<div class="f"><h1>Trotting Stable Manager 2026</h1><p>Version de test privée. Entre le code d'invitation qu'on t'a donné.</p>
+<input id="c" placeholder="TROT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button id="go">Jouer</button><div class="bar" id="bar"><i id="pr"></i></div><p class="err" id="e"></p></div></div>
+<script>
+(function(){
+  var U = 'https://gemgdqzknjpimmcrrmag.supabase.co', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdlbWdkcXprbmpwaW1tY3JybWFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NzE4NzgsImV4cCI6MjExMjQ0Nzg3OH0.a1jGLT_4OFXh0VrzmbZVbX0DXOBYP6ajrGTXMMcV07w';
+  var BIN = 'game.bin?v=11746784', $ = function(i){ return document.getElementById(i); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+  var ls = { g: function(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, s: function(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e) {} } };
+  function hex(h){ var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  function fail(m){ $('e').textContent = m; $('go').disabled = false; $('bar').style.display = 'none'; }
+  async function key(code){
+    try {
+      var r = await fetch(U + '/rest/v1/rpc/get_game_key', { method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, version: 'v1' }) });
+      if (!r.ok) throw new Error('net');
+      var k = await r.json();
+      if (!k) { ls.s('tsm.t.k', null); ls.s('tsm.t.c', null); return { bad: 1 }; }
+      ls.s('tsm.t.k', k); return { k: k };
+    } catch (e) { var c = ls.g('tsm.t.k'); return c ? { k: c } : { off: 1 }; }   // hors ligne : clé déjà obtenue avec ce code
+  }
+  async function bin(){
+    var r = await fetch(BIN); var n = +r.headers.get('content-length') || 0, rd = r.body && r.body.getReader ? r.body.getReader() : null;
+    if (!rd || !n) return new Uint8Array(await r.arrayBuffer());
+    var buf = new Uint8Array(n), o = 0; $('bar').style.display = 'block';
+    for (;;) { var x = await rd.read(); if (x.done) break; if (o + x.value.length > buf.length) { var nb = new Uint8Array(o + x.value.length); nb.set(buf); buf = nb; } buf.set(x.value, o); o += x.value.length; $('pr').style.width = Math.min(100, 100 * o / n) + '%'; }
+    return buf.subarray(0, o);
+  }
+  async function start(code){
+    $('go').disabled = true; $('e').textContent = 'Vérification du code…';
+    var k = await key(code);
+    if (k.bad) return fail('Code invalide ou désactivé.');
+    if (k.off) return fail('Pas de connexion : il faut internet pour la première ouverture.');
+    try {
+      $('e').textContent = 'Chargement du jeu…';
+      var b = await bin(), ck = await crypto.subtle.importKey('raw', hex(k.k), 'AES-GCM', false, ['decrypt']);
+      var z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, ck, b.subarray(12));
+      var html = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      ls.s('tsm.t.c', code);
+      document.open(); document.write(html); document.close();
+    } catch (e) { fail('Impossible d’ouvrir le jeu sur ce navigateur. Mets Chrome ou Safari à jour.'); }
+  }
+  $('go').onclick = function(){ var c = $('c').value.trim(); if (c.length < 8) return fail('Entre ton code complet.'); start(c); };
+  $('c').onkeydown = function(e){ if (e.key === 'Enter') $('go').click(); };
+  var saved = ls.g('tsm.t.c'); if (saved) { $('c').value = saved; start(saved); }
+})();
+</script></body></html>
