@@ -27,11 +27,12 @@ button:disabled{opacity:.5}.err{color:#ff8a7a;min-height:1.2em}
   var BIN = 'game.bin?v=11746784', $ = function(i){ return document.getElementById(i); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
   var ls = { g: function(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, s: function(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e) {} } };
+  function dev(){ var d = ls.g('tsm.t.d'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(b){ return b.toString(16).padStart(2, '0'); }).join(''); ls.s('tsm.t.d', d); } return d; }
   function hex(h){ var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
   function fail(m){ $('e').textContent = m; $('go').disabled = false; $('bar').style.display = 'none'; }
   async function key(code){
     try {
-      var r = await fetch(U + '/rest/v1/rpc/get_game_key', { method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, version: 'v1' }) });
+      var r = await fetch(U + '/rest/v1/rpc/get_game_key', { method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, version: 'v1', device: dev() }) });
       if (!r.ok) throw new Error('net');
       var k = await r.json();
       if (!k) { ls.s('tsm.t.k', null); ls.s('tsm.t.c', null); return { bad: 1 }; }
@@ -48,7 +49,7 @@ button:disabled{opacity:.5}.err{color:#ff8a7a;min-height:1.2em}
   async function start(code){
     $('go').disabled = true; $('e').textContent = 'Vérification du code…';
     var k = await key(code);
-    if (k.bad) return fail('Code invalide ou désactivé.');
+    if (k.bad) return fail('Code invalide, désactivé ou déjà utilisé sur deux appareils.');
     if (k.off) return fail('Pas de connexion : il faut internet pour la première ouverture.');
     try {
       $('e').textContent = 'Chargement du jeu…';
