@@ -24,7 +24,7 @@ button:disabled{opacity:.5}.err{color:#ff8a7a;min-height:1.2em}
 <script>
 (function(){
   var U = 'https://gemgdqzknjpimmcrrmag.supabase.co', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdlbWdkcXprbmpwaW1tY3JybWFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NzE4NzgsImV4cCI6MjExMjQ0Nzg3OH0.a1jGLT_4OFXh0VrzmbZVbX0DXOBYP6ajrGTXMMcV07w';
-  var BIN = 'game.bin?v=11749154', $ = function(i){ return document.getElementById(i); };
+  var BIN = 'game.bin?v=11760652', $ = function(i){ return document.getElementById(i); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
   var ls = { g: function(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, s: function(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e) {} } };
   function dev(){ var d = ls.g('tsm.t.d'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(b){ return b.toString(16).padStart(2, '0'); }).join(''); ls.s('tsm.t.d', d); } return d; }
